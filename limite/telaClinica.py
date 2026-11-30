@@ -1,10 +1,22 @@
 import FreeSimpleGUI as sg
 
+from exceptions.exceptions import EntradaInvalidaException
+from limite.tema import COR_DESTAQUE, aplicar_tema
+
 
 class TelaClinica:
     def tela_opcoes(self):
+        aplicar_tema()
         layout = [
-            [sg.Text("Clínicas", font=("Segoe UI", 16, "bold"), justification="center", expand_x=True)],
+            [
+                sg.Text(
+                    "Clínicas",
+                    font=("Segoe UI", 16, "bold"),
+                    text_color=COR_DESTAQUE,
+                    justification="center",
+                    expand_x=True,
+                )
+            ],
             [sg.Button("Listar clínicas", size=(24, 2), key="-LISTAR-")],
             [sg.Button("Cadastrar clínica", size=(24, 2), key="-CADASTRAR-")],
             [sg.Button("Remover clínica", size=(24, 2), key="-REMOVER-")],
@@ -33,7 +45,13 @@ class TelaClinica:
         ]
 
         layout = [
-            [sg.Text("Clínicas cadastradas", font=("Segoe UI", 14, "bold"))],
+            [
+                sg.Text(
+                    "Clínicas cadastradas",
+                    font=("Segoe UI", 14, "bold"),
+                    text_color=COR_DESTAQUE,
+                )
+            ],
             [
                 sg.Listbox(
                     linhas,
@@ -83,7 +101,6 @@ class TelaClinica:
             [sg.Input(key="-HORARIO-INICIAL-")],
             [sg.Text("Horário final (ex.: 18)")],
             [sg.Input(key="-HORARIO-FINAL-")],
-            [sg.Text("", key="-ERRO-", text_color="red")],
             [sg.Button("Cadastrar", key="-CADASTRAR-"), sg.Button("Cancelar", key="-CANCELAR-")],
         ]
 
@@ -103,15 +120,15 @@ class TelaClinica:
             horario_final_texto = valores["-HORARIO-FINAL-"].strip()
 
             if not nome or not cidade or not descricao:
-                janela["-ERRO-"].update("Nome, cidade e descrição são obrigatórios.")
-                continue
+                janela.close()
+                raise ValueError("Nome, cidade e descrição são obrigatórios.")
 
             try:
                 horario_inicial = int(horario_inicial_texto)
                 horario_final = int(horario_final_texto)
             except ValueError:
-                janela["-ERRO-"].update("Os horários devem ser números inteiros.")
-                continue
+                janela.close()
+                raise EntradaInvalidaException("horários")
 
             janela.close()
             return {

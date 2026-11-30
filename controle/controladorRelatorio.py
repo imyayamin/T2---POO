@@ -23,10 +23,12 @@ class ControladorRelatorio:
                 return
 
             funcao = opcoes.get(opcao)
-            if funcao is None:
-                self.__tela_relatorio.mostra_mensagem("Opção inválida.")
-                continue
-            funcao()
+            try:
+                if funcao is None:
+                    raise ValueError("Opção inválida.")
+                funcao()
+            except ValueError as e:
+                self.__tela_relatorio.mostra_mensagem(str(e))
 
     def relatorio_clinicas(self):
         atendimentos = self.__controladorAtendimento.atendimentos

@@ -1,4 +1,8 @@
 from entidade.atendimento import Atendimento
+from exceptions.exceptions import (
+    EntradaInvalidaException,
+    HorarioInvalidoException,
+)
 from limite.telaAtendimento import TelaAtendimento
 from persistencia.repositorioAtendimento import RepositorioAtendimento
 from datetime import time
@@ -76,11 +80,14 @@ class ControladorAtendimento:
                 return
 
             funcao_escolhida = lista_opcoes.get(opcao)
-            if funcao_escolhida is None:
-                self.__tela_atendimento.mostra_mensagem("Opção inválida.")
-                continue
-
-            funcao_escolhida()
+            try:
+                if funcao_escolhida is None:
+                    raise ValueError("Opção inválida.")
+                funcao_escolhida()
+            except EntradaInvalidaException as e:
+                self.__tela_atendimento.mostra_mensagem(str(e))
+            except ValueError as e:
+                self.__tela_atendimento.mostra_mensagem(str(e))
 
     def horario_dentro_da_clinica(self, clinica, horario_inicio, horario_fim):
         abertura = time(hour=clinica.horario_funcionamento_inicial)
@@ -163,7 +170,15 @@ class ControladorAtendimento:
         return None
 
     def cadastrar_atendimento(self):
-        dados = self.__tela_atendimento.pega_dados_atendimento()
+        try:
+            dados = self.__tela_atendimento.pega_dados_atendimento()
+        except (
+            EntradaInvalidaException,
+            HorarioInvalidoException,
+            ValueError,
+        ) as e:
+            self.__tela_atendimento.mostra_mensagem(str(e))
+            return
         if dados is None:
             return
 
@@ -187,7 +202,15 @@ class ControladorAtendimento:
         if atendimento is None:
             return
 
-        dados = self.__tela_atendimento.pega_dados_atendimento()
+        try:
+            dados = self.__tela_atendimento.pega_dados_atendimento()
+        except (
+            EntradaInvalidaException,
+            HorarioInvalidoException,
+            ValueError,
+        ) as e:
+            self.__tela_atendimento.mostra_mensagem(str(e))
+            return
         if dados is None:
             return
 

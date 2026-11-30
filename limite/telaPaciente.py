@@ -1,12 +1,22 @@
 import FreeSimpleGUI as sg
 
 from exceptions.exceptions import EntradaInvalidaException
+from limite.tema import COR_DESTAQUE, aplicar_tema
 
 
 class TelaPaciente:
     def tela_opcoes(self):
+        aplicar_tema()
         layout = [
-            [sg.Text("Pacientes", font=("Segoe UI", 16, "bold"), justification="center", expand_x=True)],
+            [
+                sg.Text(
+                    "Pacientes",
+                    font=("Segoe UI", 16, "bold"),
+                    text_color=COR_DESTAQUE,
+                    justification="center",
+                    expand_x=True,
+                )
+            ],
             [sg.Button("Listar pacientes", size=(24, 2), key="-LISTAR-")],
             [sg.Button("Cadastrar paciente", size=(24, 2), key="-CADASTRAR-")],
             [sg.Button("Remover paciente", size=(24, 2), key="-REMOVER-")],
@@ -45,7 +55,7 @@ class TelaPaciente:
         janela.close()
 
         if evento != "Cadastrar":
-            raise EntradaInvalidaException("cadastro cancelado")
+            return None
 
         nome = valores["-NOME-"].strip()
         celular = valores["-CELULAR-"].strip()
@@ -53,7 +63,7 @@ class TelaPaciente:
         idade_texto = valores["-IDADE-"].strip()
 
         if not nome:
-            raise EntradaInvalidaException("nome")
+            raise ValueError("O nome não pode estar vazio.")
 
         try:
             celular = int(celular)
@@ -106,7 +116,13 @@ class TelaPaciente:
         ]
 
         layout = [
-            [sg.Text("Pacientes cadastrados", font=("Segoe UI", 14, "bold"))],
+            [
+                sg.Text(
+                    "Pacientes cadastrados",
+                    font=("Segoe UI", 14, "bold"),
+                    text_color=COR_DESTAQUE,
+                )
+            ],
             [
                 sg.Listbox(
                     linhas,

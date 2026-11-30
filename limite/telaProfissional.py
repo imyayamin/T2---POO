@@ -1,10 +1,22 @@
 import FreeSimpleGUI as sg
 
+from exceptions.exceptions import EntradaInvalidaException
+from limite.tema import COR_DESTAQUE, aplicar_tema
+
 
 class TelaProfissional:
     def tela_opcoes(self):
+        aplicar_tema()
         layout = [
-            [sg.Text("Profissionais", font=("Segoe UI", 16, "bold"), justification="center", expand_x=True)],
+            [
+                sg.Text(
+                    "Profissionais",
+                    font=("Segoe UI", 16, "bold"),
+                    text_color=COR_DESTAQUE,
+                    justification="center",
+                    expand_x=True,
+                )
+            ],
             [sg.Button("Listar profissionais", size=(24, 2), key="-LISTAR-")],
             [sg.Button("Cadastrar profissional", size=(24, 2), key="-CADASTRAR-")],
             [sg.Button("Editar profissional", size=(24, 2), key="-EDITAR-")],
@@ -35,7 +47,13 @@ class TelaProfissional:
             for indice, profissional in enumerate(profissionais, start=1)
         ]
         layout = [
-            [sg.Text("Profissionais cadastrados", font=("Segoe UI", 14, "bold"))],
+            [
+                sg.Text(
+                    "Profissionais cadastrados",
+                    font=("Segoe UI", 14, "bold"),
+                    text_color=COR_DESTAQUE,
+                )
+            ],
             [
                 sg.Listbox(
                     linhas,
@@ -87,7 +105,6 @@ class TelaProfissional:
             [sg.Input(key="-ESPECIALIDADE-")],
             [sg.Text("Registro profissional")],
             [sg.Input(key="-REGISTRO-")],
-            [sg.Text("", key="-ERRO-", text_color="red")],
             [sg.Button("Salvar", key="-SALVAR-"), sg.Button("Cancelar", key="-CANCELAR-")],
         ]
 
@@ -107,19 +124,19 @@ class TelaProfissional:
             registro_texto = valores["-REGISTRO-"].strip()
 
             if not nome:
-                janela["-ERRO-"].update("O nome não pode estar vazio.")
-                continue
+                janela.close()
+                raise ValueError("O nome não pode estar vazio.")
             if not especialidade:
-                janela["-ERRO-"].update("A especialidade não pode estar vazia.")
-                continue
+                janela.close()
+                raise ValueError("A especialidade não pode estar vazia.")
 
             try:
                 celular = int(celular_texto)
                 cpf = int(cpf_texto)
                 registro_profissional = int(registro_texto)
             except ValueError:
-                janela["-ERRO-"].update("Celular, CPF e registro devem conter apenas números.")
-                continue
+                janela.close()
+                raise EntradaInvalidaException("celular, CPF e registro")
 
             janela.close()
             return {
@@ -135,7 +152,6 @@ class TelaProfissional:
         layout = [
             [sg.Text(f"Confirme o CPF de {profissional.nome} para removê-lo")],
             [sg.Input(key="-CPF-")],
-            [sg.Text("", key="-ERRO-", text_color="red")],
             [sg.Button("Remover", key="-REMOVER-"), sg.Button("Cancelar", key="-CANCELAR-")],
         ]
 
@@ -151,8 +167,8 @@ class TelaProfissional:
             try:
                 cpf = int(valores["-CPF-"].strip())
             except (TypeError, ValueError):
-                janela["-ERRO-"].update("CPF inválido. Digite apenas números.")
-                continue
+                janela.close()
+                raise EntradaInvalidaException("CPF")
 
             janela.close()
             return cpf

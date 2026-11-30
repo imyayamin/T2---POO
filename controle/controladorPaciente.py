@@ -1,7 +1,13 @@
 from entidade.paciente import Paciente
 from limite.telaPaciente import TelaPaciente
 from persistencia.repositorioPaciente import RepositorioPaciente
-from exceptions.exceptions import (AcompanhanteObrigatorioException, PacienteRepetidoException, PacienteNaoEncontradoException, EntradaInvalidaException, ListaVaziaException)
+from exceptions.exceptions import (
+    AcompanhanteObrigatorioException,
+    EntradaInvalidaException,
+    ListaVaziaException,
+    PacienteNaoEncontradoException,
+    PacienteRepetidoException,
+)
 
 class ControladorPaciente:
 
@@ -24,8 +30,11 @@ class ControladorPaciente:
     def incluir_paciente(self):
         try:
             dados = self.__tela_paciente.pega_dados_paciente()
-        except EntradaInvalidaException as e:
+        except (EntradaInvalidaException, ValueError) as e:
             self.__tela_paciente.mostra_mensagem(str(e))
+            return
+
+        if dados is None:
             return
 
         nome = dados["nome"]
@@ -80,7 +89,7 @@ class ControladorPaciente:
 
         try:
             cpf = self.__tela_paciente.seleciona_paciente(paciente_selecionado)
-        except EntradaInvalidaException as e:
+        except (EntradaInvalidaException, ValueError) as e:
             self.__tela_paciente.mostra_mensagem(str(e))
             return
 
@@ -116,10 +125,13 @@ class ControladorPaciente:
         while True:
             opcao = self.__tela_paciente.tela_opcoes()
             funcao = lista_opcoes.get(opcao)
-            if funcao is None:
-                self.__tela_paciente.mostra_mensagem("Opção inválida.")
-                continue
             try:
+                if funcao is None:
+                    raise ValueError("Opção inválida.")
                 funcao()
+            except EntradaInvalidaException as e:
+                self.__tela_paciente.mostra_mensagem(str(e))
+            except ValueError as e:
+                self.__tela_paciente.mostra_mensagem(str(e))
             except ListaVaziaException as e:
                 self.__tela_paciente.mostra_mensagem(str(e))

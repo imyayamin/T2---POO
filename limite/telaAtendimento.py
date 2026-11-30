@@ -2,6 +2,12 @@ from datetime import date, time
 
 import FreeSimpleGUI as sg
 
+from exceptions.exceptions import (
+    EntradaInvalidaException,
+    HorarioInvalidoException,
+)
+from limite.tema import COR_DESTAQUE, aplicar_tema
+
 
 class TelaAtendimento:
     def __init__(
@@ -17,8 +23,17 @@ class TelaAtendimento:
         self.__controladorProfissional = controladorProfissional
 
     def tela_opcoes(self):
+        aplicar_tema()
         layout = [
-            [sg.Text("Atendimentos", font=("Segoe UI", 16, "bold"), justification="center", expand_x=True)],
+            [
+                sg.Text(
+                    "Atendimentos",
+                    font=("Segoe UI", 16, "bold"),
+                    text_color=COR_DESTAQUE,
+                    justification="center",
+                    expand_x=True,
+                )
+            ],
             [sg.Button("Cadastrar atendimento", size=(28, 2), key="-CADASTRAR-")],
             [sg.Button("Listar atendimentos", size=(28, 2), key="-LISTAR-")],
             [sg.Button("Editar atendimento", size=(28, 2), key="-EDITAR-")],
@@ -108,7 +123,6 @@ class TelaAtendimento:
             [sg.Input(key="-INICIO-")],
             [sg.Text("Horário de término (HH:MM)")],
             [sg.Input(key="-FIM-")],
-            [sg.Text("", key="-ERRO-", text_color="red")],
             [sg.Button("Salvar", key="-SALVAR-"), sg.Button("Cancelar", key="-CANCELAR-")],
         ]
         janela = sg.Window("Dados do atendimento", layout, modal=True)
@@ -126,26 +140,22 @@ class TelaAtendimento:
                 horario_inicio = time.fromisoformat(valores["-INICIO-"].strip())
                 horario_fim = time.fromisoformat(valores["-FIM-"].strip())
             except ValueError:
-                janela["-ERRO-"].update(
+                janela.close()
+                raise ValueError(
                     "Data ou horário inválido. Use AAAA-MM-DD e HH:MM."
                 )
-                continue
 
             if horario_fim <= horario_inicio:
-                janela["-ERRO-"].update(
+                janela.close()
+                raise ValueError(
                     "O horário final deve ser maior que o horário inicial."
                 )
-                continue
 
             if not self.__controladorAtendimento.horario_dentro_da_clinica(
                 clinica, horario_inicio, horario_fim
             ):
-                janela["-ERRO-"].update(
-                    "O atendimento deve ocorrer dentro do horário da clínica "
-                    f"({clinica.horario_funcionamento_inicial}h às "
-                    f"{clinica.horario_funcionamento_final}h)."
-                )
-                continue
+                janela.close()
+                raise HorarioInvalidoException()
 
             janela.close()
             return {
@@ -197,7 +207,13 @@ class TelaAtendimento:
         linhas = [formatador(item) for item in itens]
         chave_lista = "-ITENS-"
         layout = [
-            [sg.Text(titulo, font=("Segoe UI", 14, "bold"))],
+            [
+                sg.Text(
+                    titulo,
+                    font=("Segoe UI", 14, "bold"),
+                    text_color=COR_DESTAQUE,
+                )
+            ],
             [
                 sg.Listbox(
                     linhas,

@@ -1,7 +1,12 @@
 from limite.telaProfissional import TelaProfissional
 from entidade.profissional import Profissional
 from persistencia.repositorioProfissional import RepositorioProfissional
-from exceptions.exceptions import (ProfissionalRepetidoException, ProfissionalNaoEncontradoException, ListaVaziaException)
+from exceptions.exceptions import (
+    EntradaInvalidaException,
+    ListaVaziaException,
+    ProfissionalNaoEncontradoException,
+    ProfissionalRepetidoException,
+)
 
 
 class ControladorProfissional:
@@ -26,7 +31,11 @@ class ControladorProfissional:
         # Linha anterior comentada: agora o formulário gráfico permite cancelar
         # e retorna None nesse caso, então os dados precisam ser conferidos.
         # dados_profissional = self.__tela_profissional.pega_dados_profissional()
-        dados_profissional = self.__tela_profissional.pega_dados_profissional()
+        try:
+            dados_profissional = self.__tela_profissional.pega_dados_profissional()
+        except (EntradaInvalidaException, ValueError) as e:
+            self.__tela_profissional.mostra_mensagem(str(e))
+            return
         if dados_profissional is None:
             return
         p = self.pega_profissional_por_cpf(dados_profissional["cpf"])
@@ -70,6 +79,8 @@ class ControladorProfissional:
                 profissional.registro_profissional = novos_dados_profissional["registro_profissional"]
                 self.__repositorio.salvar(self.__profissionais)
                 self.__tela_profissional.mostra_mensagem("Profissional atualizado com sucesso!")
+        except (EntradaInvalidaException, ValueError) as e:
+            self.__tela_profissional.mostra_mensagem(str(e))
         except ProfissionalNaoEncontradoException as e:
             self.__tela_profissional.mostra_mensagem(e)
 
@@ -89,7 +100,13 @@ class ControladorProfissional:
         if profissional is None:
             return
 
-        cpf_confirmacao = self.__tela_profissional.seleciona_profissional(profissional)
+        try:
+            cpf_confirmacao = self.__tela_profissional.seleciona_profissional(
+                profissional
+            )
+        except (EntradaInvalidaException, ValueError) as e:
+            self.__tela_profissional.mostra_mensagem(str(e))
+            return
         if cpf_confirmacao is None:
             return
         if cpf_confirmacao != profissional.cpf:
@@ -122,11 +139,14 @@ class ControladorProfissional:
         while True:
             opcao = self.__tela_profissional.tela_opcoes()
             funcao = lista_opcoes.get(opcao)
-            if funcao is None:
-                self.__tela_profissional.mostra_mensagem("Opção inválida.")
-                continue
             try:
+                if funcao is None:
+                    raise ValueError("Opção inválida.")
                 funcao()
+            except EntradaInvalidaException as e:
+                self.__tela_profissional.mostra_mensagem(str(e))
+            except ValueError as e:
+                self.__tela_profissional.mostra_mensagem(str(e))
             except ListaVaziaException as e:
                 self.__tela_profissional.mostra_mensagem(str(e))
         

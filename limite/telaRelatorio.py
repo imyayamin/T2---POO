@@ -1,10 +1,21 @@
 import FreeSimpleGUI as sg
 
+from limite.tema import COR_DESTAQUE, aplicar_tema
+
 
 class TelaRelatorio:
     def tela_opcoes(self):
+        aplicar_tema()
         layout = [
-            [sg.Text("Relatórios", font=("Segoe UI", 16, "bold"), justification="center", expand_x=True)],
+            [
+                sg.Text(
+                    "Relatórios",
+                    font=("Segoe UI", 16, "bold"),
+                    text_color=COR_DESTAQUE,
+                    justification="center",
+                    expand_x=True,
+                )
+            ],
             [sg.Button("Clínicas com mais atendimentos", size=(32, 2), key="-CLINICAS-")],
             [sg.Button("Atendimentos mais caros e mais baratos", size=(32, 2), key="-ATENDIMENTOS-")],
             [sg.Button("Procedimentos mais realizados", size=(32, 2), key="-POPULARES-")],
@@ -93,6 +104,13 @@ class TelaRelatorio:
 
     def __mostra_relatorio(self, titulo, linhas):
         layout = [
+            [
+                sg.Text(
+                    titulo,
+                    font=("Segoe UI", 14, "bold"),
+                    text_color=COR_DESTAQUE,
+                )
+            ],
             [sg.Multiline("\n".join(linhas), size=(80, 18), disabled=True, expand_x=True, expand_y=True)],
             [sg.Button("Fechar", key="-FECHAR-")],
         ]

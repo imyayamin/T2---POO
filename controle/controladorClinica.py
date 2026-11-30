@@ -1,7 +1,12 @@
 from entidade.clinica import Clinica
 from limite.telaClinica import TelaClinica
 from persistencia.repositorioClinica import RepositorioClinica
-from exceptions.exceptions import (ListaVaziaException, ClinicaRepetidaException, HorarioInvalidoException)
+from exceptions.exceptions import (
+    EntradaInvalidaException,
+    ListaVaziaException,
+    ClinicaRepetidaException,
+    HorarioInvalidoException,
+)
 
 class ControladorClinica:
 
@@ -24,7 +29,7 @@ class ControladorClinica:
     def incluir_clinica(self):
         try:
             dados_clinica = self.__tela_clinica.pega_dados_clinica()
-        except ValueError as e:
+        except (EntradaInvalidaException, ValueError) as e:
             self.__tela_clinica.mostra_mensagem(str(e))
             return
 
@@ -94,12 +99,15 @@ class ControladorClinica:
         while True:
             opcao = self.__tela_clinica.tela_opcoes()
             funcao = lista_opcoes.get(opcao)
-            if funcao is None:
-                self.__tela_clinica.mostra_mensagem("Opção inválida.")
-                continue
-            
+
             try:
+                if funcao is None:
+                    raise ValueError("Opção inválida.")
                 funcao()
+            except EntradaInvalidaException as e:
+                self.__tela_clinica.mostra_mensagem(str(e))
+            except ValueError as e:
+                self.__tela_clinica.mostra_mensagem(str(e))
             except ListaVaziaException as e:
                 self.__tela_clinica.mostra_mensagem(str(e))
     
