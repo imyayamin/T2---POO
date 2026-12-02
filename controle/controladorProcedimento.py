@@ -11,12 +11,25 @@ class ControladorProcedimento:
         self.__telaProcedimento = TelaProcedimento()
 
     def abre_tela(self):
-        atendimento = self.__telaProcedimento.escolher_atendimento(self.__controladorAtendimento.atendimentos)
+        atendimento = self.__telaProcedimento.escolher_atendimento(
+            self.__controladorAtendimento.atendimentos
+        )
+        if atendimento is None:
+            return
 
-        profissional = self.__telaProcedimento.escolher_profissional(self.__controladorProfissional.profissionais)
+        profissional = self.__telaProcedimento.escolher_profissional(
+            self.__controladorProfissional.profissionais
+        )
+        if profissional is None:
+            return
 
         descricao = self.__telaProcedimento.informar_descricao()
+        if descricao is None:
+            return
+
         custo = self.__telaProcedimento.informar_custo()
+        if custo is None:
+            return
 
         mensagem = self.registrar_procedimento(atendimento, descricao, custo, profissional)
 
