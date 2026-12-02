@@ -10,7 +10,6 @@ from exceptions.exceptions import (
 )
 
 class ControladorPaciente:
-
     def __init__(self, controladorGeral):
         self.__repositorio = RepositorioPaciente()
         self.__pacientes = self.__repositorio.carregar()
