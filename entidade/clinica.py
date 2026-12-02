@@ -2,7 +2,7 @@ from datetime import time
 
 class Clinica:
 
-    def __init__(self, nome: str, cidade: str, descricao: str, horario_funcionamento_inicial: time, horario_funcionamento_final: time):
+    def __init__(self, nome: str, cidade: str, descricao: str, horario_funcionamento_inicial: int, horario_funcionamento_final: int):
         self.__nome = nome
         self.__cidade = cidade
         self.__descricao = descricao
@@ -42,9 +42,9 @@ class Clinica:
         self.__descricao = descricao
 
     @horario_funcionamento_inicial.setter
-    def horario_funcionamento_inicial(self, horario_funcionamento_inicial: time):
+    def horario_funcionamento_inicial(self, horario_funcionamento_inicial: int):
         self.__horario_funcionamento_inicial = (horario_funcionamento_inicial)
 
     @horario_funcionamento_final.setter
-    def horario_funcionamento_final(self, horario_funcionamento_final: time):
+    def horario_funcionamento_final(self, horario_funcionamento_final: int):
         self.__horario_funcionamento_final = (horario_funcionamento_final)

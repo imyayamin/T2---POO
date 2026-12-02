@@ -130,6 +130,12 @@ class TelaClinica:
                 janela.close()
                 raise EntradaInvalidaException("horários")
 
+            if not (0 <= horario_inicial < 24 and 1 <= horario_final <= 24):
+                janela.close()
+                raise ValueError(
+                    "O horário inicial deve estar entre 0 e 23, e o final entre 1 e 24."
+                )
+
             janela.close()
             return {
                 "nome": nome,

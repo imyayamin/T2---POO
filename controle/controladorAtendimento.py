@@ -1,11 +1,7 @@
 from entidade.atendimento import Atendimento
-from exceptions.exceptions import (
-    EntradaInvalidaException,
-    HorarioInvalidoException,
-)
+from exceptions.exceptions import (EntradaInvalidaException, HorarioInvalidoException)
 from limite.telaAtendimento import TelaAtendimento
-from persistencia.repositorioAtendimento import RepositorioAtendimento
-from datetime import time
+from persistencia.atendimentoDAO import AtendimentoDAO
 
 class ControladorAtendimento:
     def __init__(self, controladorGeral, ControladorClinica, ControladorPaciente, ControladorProfissional):
@@ -13,8 +9,7 @@ class ControladorAtendimento:
         self.__controladorClinica = ControladorClinica
         self.__controladorPaciente = ControladorPaciente
         self.__controladorProfissional = ControladorProfissional
-        self.__repositorio = RepositorioAtendimento()
-        self.__atendimentos = self.__repositorio.carregar()
+        self.__repositorio = AtendimentoDAO()
         self.__reconciliar_referencias()
         self.__tela_atendimento = TelaAtendimento(
             self, 
@@ -25,10 +20,10 @@ class ControladorAtendimento:
 
     @property
     def atendimentos(self):
-        return self.__atendimentos
+        return self.__repositorio.get_all()
 
     def salvar_atendimentos(self):
-        self.__repositorio.salvar(self.__atendimentos)
+        self.__repositorio.salvar()
 
     def __reconciliar_referencias(self):
         clinicas = {
@@ -44,7 +39,7 @@ class ControladorAtendimento:
             for profissional in self.__controladorProfissional.profissionais
         }
 
-        for atendimento in self.__atendimentos:
+        for atendimento in self.atendimentos:
             clinica = clinicas.get(atendimento.clinica.nome)
             if clinica is not None:
                 atendimento.clinica = clinica
@@ -65,6 +60,8 @@ class ControladorAtendimento:
             for pagamento in atendimento.pagamentos:
                 pagamento.atendimento = atendimento
                 pagamento.paciente = atendimento.paciente
+
+        self.__repositorio.salvar()
 
     def abre_tela(self):
         lista_opcoes = {
@@ -90,13 +87,28 @@ class ControladorAtendimento:
                 self.__tela_atendimento.mostra_mensagem(str(e))
 
     def horario_dentro_da_clinica(self, clinica, horario_inicio, horario_fim):
-        abertura = time(hour=clinica.horario_funcionamento_inicial)
-        fechamento = (
-            time(hour=clinica.horario_funcionamento_final)
-            if clinica.horario_funcionamento_final < 24
-            else time.max
+        horario_abertura = clinica.horario_funcionamento_inicial
+        horario_fechamento = clinica.horario_funcionamento_final
+        horarios_validos = (
+            isinstance(horario_abertura, int)
+            and not isinstance(horario_abertura, bool)
+            and isinstance(horario_fechamento, int)
+            and not isinstance(horario_fechamento, bool)
+            and 0 <= horario_abertura < 24
+            and 1 <= horario_fechamento <= 24
+            and horario_abertura < horario_fechamento
         )
-        return horario_inicio >= abertura and horario_fim <= fechamento
+        if not horarios_validos:
+            return False
+
+        inicio = horario_inicio.hour * 60 + horario_inicio.minute
+        fim = horario_fim.hour * 60 + horario_fim.minute
+
+        if inicio < horario_abertura * 60:
+            return False
+        if fim > horario_fechamento * 60:
+            return False
+        return True
     
     def agendar_atendimento(
         self, clinica, paciente, profissional, data,
@@ -125,8 +137,7 @@ class ControladorAtendimento:
             tipo_atendimento,
             valor,
         )
-        self.__atendimentos.append(novo)
-        self.salvar_atendimentos()
+        self.__repositorio.add(novo)
         return "Atendimento agendado com sucesso!"
 
     def validar_atendimento(
@@ -151,18 +162,15 @@ class ControladorAtendimento:
                 f"{clinica.horario_funcionamento_final}h)!"
             )
 
-        for atendimento in self.__atendimentos:
+        for atendimento in self.atendimentos:
             if atendimento is atendimento_ignorado:
                 continue
 
-            conflito = (
-                atendimento.data == data
-                and atendimento.profissional == profissional
-                and horario_inicio < atendimento.horario_fim
-                and horario_fim > atendimento.horario_inicio
-            )
-            if conflito:
-                return "Horário não disponível!"
+            if atendimento.data == data:
+                if atendimento.profissional == profissional:
+                    if horario_inicio < atendimento.horario_fim:
+                        if horario_fim > atendimento.horario_inicio:
+                            return "Horário não disponível!"
 
         if self.obter_valor_atendimento(tipo_atendimento) is None:
             return "Tipo de atendimento inválido!"
@@ -186,18 +194,20 @@ class ControladorAtendimento:
         self.__tela_atendimento.mostra_mensagem(resultado)
 
     def listar_atendimentos(self):
-        self.__tela_atendimento.lista_atendimentos(self.__atendimentos)
-        return self.__atendimentos
+        atendimentos = self.atendimentos
+        self.__tela_atendimento.lista_atendimentos(atendimentos)
+        return atendimentos
 
     def editar_atendimento(self):
-        if not self.__atendimentos:
+        atendimentos = self.atendimentos
+        if not atendimentos:
             self.__tela_atendimento.mostra_mensagem(
                 "Nenhum atendimento cadastrado."
             )
             return
 
         atendimento = self.__tela_atendimento.seleciona_atendimento(
-            self.__atendimentos
+            atendimentos
         )
         if atendimento is None:
             return
@@ -240,20 +250,20 @@ class ControladorAtendimento:
         )
 
     def remover_atendimento(self):
-        if not self.__atendimentos:
+        atendimentos = self.atendimentos
+        if not atendimentos:
             self.__tela_atendimento.mostra_mensagem(
                 "Nenhum atendimento cadastrado."
             )
             return
 
         atendimento = self.__tela_atendimento.seleciona_atendimento(
-            self.__atendimentos
+            atendimentos
         )
         if atendimento is None:
             return
 
-        self.__atendimentos.remove(atendimento)
-        self.salvar_atendimentos()
+        self.__repositorio.remove(atendimento)
         self.__tela_atendimento.mostra_mensagem(
             "Atendimento removido com sucesso."
         )

@@ -1,6 +1,4 @@
 from datetime import date
-from math import isfinite
-import re
 import FreeSimpleGUI as sg
 from entidade.pagamentoCartao import PagamentoCartao
 from entidade.pagamentoDinheiro import PagamentoDinheiro
@@ -145,7 +143,13 @@ class TelaPagamento:
                 )
                 continue
 
-            if not isfinite(valor_pago) or valor_pago <= 0:
+            try:
+                int(valor_pago)
+            except (OverflowError, ValueError):
+                self.mostrar_mensagem("O valor deve ser maior que zero.")
+                continue
+
+            if valor_pago <= 0:
                 self.mostrar_mensagem("O valor deve ser maior que zero.")
                 continue
 
@@ -159,18 +163,38 @@ class TelaPagamento:
             }
 
             if tipo == "2":
-                cpf_pagador = re.sub(r"[.\-\s]", "", valores["-CPF-"].strip())
-                if not cpf_pagador.isdigit() or len(cpf_pagador) != 11:
+                cpf_digitado = valores["-CPF-"].strip()
+                cpf_pagador = ""
+                for caractere in cpf_digitado:
+                    if caractere != "." and caractere != "-" and caractere != " ":
+                        cpf_pagador += caractere
+                if len(cpf_pagador) != 11:
+                    self.mostrar_mensagem(
+                        "CPF inválido. Informe os 11 dígitos do CPF."
+                    )
+                    continue
+                try:
+                    int(cpf_pagador)
+                except ValueError:
                     self.mostrar_mensagem(
                         "CPF inválido. Informe os 11 dígitos do CPF."
                     )
                     continue
                 dados["cpf_pagador"] = cpf_pagador
             elif tipo == "3":
-                numero_cartao = re.sub(
-                    r"[\s-]", "", valores["-CARTAO-"].strip()
-                )
-                if not numero_cartao.isdigit() or len(numero_cartao) != 16:
+                numero_digitado = valores["-CARTAO-"].strip()
+                numero_cartao = ""
+                for caractere in numero_digitado:
+                    if caractere != "-" and caractere != " ":
+                        numero_cartao += caractere
+                if len(numero_cartao) != 16:
+                    self.mostrar_mensagem(
+                        "Número inválido. Informe os 16 dígitos do cartão."
+                    )
+                    continue
+                try:
+                    int(numero_cartao)
+                except ValueError:
                     self.mostrar_mensagem(
                         "Número inválido. Informe os 16 dígitos do cartão."
                     )
@@ -309,7 +333,7 @@ class TelaPagamento:
         if isinstance(pagamento, PagamentoCartao):
             return (
                 "Cartão",
-                f" | final {pagamento.numero_cartao[-4:]} "
+                f" | final {pagamento.ultimos_digitos_cartao} "
                 f"| {pagamento.bandeira} | {pagamento.parcela}x",
             )
         if isinstance(pagamento, PagamentoDinheiro):

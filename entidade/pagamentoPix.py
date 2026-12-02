@@ -20,10 +20,12 @@ class PagamentoPix(Pagamento):
 
     def processar_pagamento(self):
 
-        if not self.__cpf_pagador.isdigit():
+        if len(self.__cpf_pagador) != 11:
             return False
 
-        if len(self.__cpf_pagador) != 11:
+        try:
+            int(self.__cpf_pagador)
+        except ValueError:
             return False
 
         return True

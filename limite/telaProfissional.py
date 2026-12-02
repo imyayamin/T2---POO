@@ -131,20 +131,31 @@ class TelaProfissional:
                 raise ValueError("A especialidade não pode estar vazia.")
 
             try:
-                celular = int(celular_texto)
-                cpf = int(cpf_texto)
-                registro_profissional = int(registro_texto)
+                int(celular_texto)
             except ValueError:
                 janela.close()
-                raise EntradaInvalidaException("celular, CPF e registro")
+                raise EntradaInvalidaException("celular")
+            if len(cpf_texto) != 11:
+                janela.close()
+                raise EntradaInvalidaException("CPF")
+            try:
+                int(cpf_texto)
+            except ValueError:
+                janela.close()
+                raise EntradaInvalidaException("CPF")
+            try:
+                int(registro_texto)
+            except ValueError:
+                janela.close()
+                raise EntradaInvalidaException("registro profissional")
 
             janela.close()
             return {
                 "nome": nome,
-                "celular": celular,
-                "cpf": cpf,
+                "celular": celular_texto,
+                "cpf": cpf_texto,
                 "especialidade": especialidade,
-                "registro_profissional": registro_profissional,
+                "registro_profissional": registro_texto,
             }
 
 
@@ -164,9 +175,13 @@ class TelaProfissional:
             if evento != "-REMOVER-":
                 continue
 
+            cpf = valores["-CPF-"].strip()
+            if len(cpf) != 11:
+                janela.close()
+                raise EntradaInvalidaException("CPF")
             try:
-                cpf = int(valores["-CPF-"].strip())
-            except (TypeError, ValueError):
+                int(cpf)
+            except ValueError:
                 janela.close()
                 raise EntradaInvalidaException("CPF")
 

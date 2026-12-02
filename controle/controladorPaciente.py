@@ -19,7 +19,7 @@ class ControladorPaciente:
     def pacientes(self):
         return self.__repositorio.get_all()
 
-    def pega_paciente_por_cpf(self, cpf):
+    def pega_paciente_por_cpf(self, cpf: str):
         return self.__repositorio.get(cpf)
 
     def incluir_paciente(self):

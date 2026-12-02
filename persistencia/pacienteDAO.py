@@ -6,13 +6,24 @@ class PacienteDAO(DAO):
         super().__init__('pacientes.pkl')
 
     def add(self, paciente: Paciente):
-        if (isinstance(paciente.cpf, int)) and (paciente is not None) and isinstance(paciente, Paciente):
-            super().add(paciente.cpf, paciente)
+        if not isinstance(paciente, Paciente):
+            raise TypeError("O objeto precisa ser um Paciente.")
+        self.__validar_cpf(paciente.cpf)
+        super().add(paciente.cpf, paciente)
 
-    def get(self, key: int):   
-        if isinstance(key, int):
-            return super().get(key)
+    def get(self, key: str):
+        self.__validar_cpf(key)
+        return super().get(key)
 
-    def remove(self, key: int):
-        if isinstance(key, int):
-            return super().remove(key)
+    def remove(self, key: str):
+        self.__validar_cpf(key)
+        return super().remove(key)
+
+    def __validar_cpf(self, cpf):
+        if not isinstance(cpf, str):
+            raise TypeError("O CPF do paciente precisa ser texto.")
+        if len(cpf) != 11:
+            raise ValueError("O CPF do paciente precisa ter 11 dígitos.")
+        for caractere in cpf:
+            if caractere not in "0123456789":
+                raise ValueError("O CPF do paciente precisa ter 11 dígitos.")

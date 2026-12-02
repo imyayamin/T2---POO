@@ -5,7 +5,7 @@ class PacienteRepetidoException(Exception):
 
 
 class ProfissionalRepetidoException(Exception):
-    def __init__(self, cpf: int):
+    def __init__(self, cpf: str):
         super().__init__(f"Já existe um profissional cadastrado com o CPF {cpf}.")
 
 class ClinicaRepetidaException(Exception):

@@ -1,6 +1,6 @@
 from limite.telaProfissional import TelaProfissional
 from entidade.profissional import Profissional
-from persistencia.repositorioProfissional import RepositorioProfissional
+from persistencia.profissionalDAO import ProfissionalDAO
 from exceptions.exceptions import (
     EntradaInvalidaException,
     ListaVaziaException,
@@ -12,25 +12,18 @@ from exceptions.exceptions import (
 class ControladorProfissional:
 
     def __init__(self, controladorGeral):
-        self.__repositorio = RepositorioProfissional()
-        self.__profissionais = self.__repositorio.carregar()
+        self.__repositorio = ProfissionalDAO()
         self.__tela_profissional = TelaProfissional()
         self.__controladorGeral = controladorGeral
 
     @property
     def profissionais(self):
-        return self.__profissionais
+        return self.__repositorio.get_all()
 
-    def pega_profissional_por_cpf(self, cpf: int):
-        for profissional in self.__profissionais:
-            if profissional.cpf == cpf:
-                return profissional
-        return None
+    def pega_profissional_por_cpf(self, cpf: str):
+        return self.__repositorio.get(cpf)
 
     def incluir_profissional(self):
-        # Linha anterior comentada: agora o formulário gráfico permite cancelar
-        # e retorna None nesse caso, então os dados precisam ser conferidos.
-        # dados_profissional = self.__tela_profissional.pega_dados_profissional()
         try:
             dados_profissional = self.__tela_profissional.pega_dados_profissional()
         except (EntradaInvalidaException, ValueError) as e:
@@ -38,31 +31,26 @@ class ControladorProfissional:
             return
         if dados_profissional is None:
             return
-        p = self.pega_profissional_por_cpf(dados_profissional["cpf"])
 
         try:
-            if p is None:
-                profissional = Profissional(
+            if self.pega_profissional_por_cpf(dados_profissional["cpf"]) is not None:
+                raise ProfissionalRepetidoException(dados_profissional["cpf"])
+
+            profissional = Profissional(
                 dados_profissional["nome"],
                 dados_profissional["celular"],
                 dados_profissional["cpf"],
                 dados_profissional["especialidade"],
-                dados_profissional["registro_profissional"]
-                )
-                self.__profissionais.append(profissional)
-                self.__repositorio.salvar(self.__profissionais)
-            else:
-                raise ProfissionalRepetidoException(dados_profissional["cpf"])
+                dados_profissional["registro_profissional"],
+            )
+            self.__repositorio.add(profissional)
+            self.__tela_profissional.mostra_mensagem(
+                "Profissional cadastrado com sucesso!"
+            )
         except ProfissionalRepetidoException as e:
-            self.__tela_profissional.mostra_mensagem(e)
-
+            self.__tela_profissional.mostra_mensagem(str(e))
 
     def alterar_profissional(self):
-        # Linhas anteriores comentadas: antes, a lista apenas era exibida e o
-        # CPF era digitado em outra janela; agora a lista retorna o selecionado.
-        # self.lista_profissionais()
-        # cpf_profissional = self.__tela_profissional.seleciona_profissional()
-        # profissional = self.pega_profissional_por_cpf(cpf_profissional)
         profissional = self.lista_profissionais(permitir_selecao=True)
         if profissional is None:
             return
@@ -72,28 +60,46 @@ class ControladorProfissional:
                 novos_dados_profissional = self.__tela_profissional.pega_dados_profissional()
                 if novos_dados_profissional is None:
                     return
+
+                cpf_antigo = profissional.cpf
+                cpf_novo = novos_dados_profissional["cpf"]
+                profissional_com_cpf = self.pega_profissional_por_cpf(cpf_novo)
+                if (
+                    profissional_com_cpf is not None
+                    and profissional_com_cpf is not profissional
+                ):
+                    raise ProfissionalRepetidoException(cpf_novo)
+
                 profissional.nome = novos_dados_profissional["nome"]
                 profissional.celular = novos_dados_profissional["celular"]
-                profissional.cpf = novos_dados_profissional["cpf"]
+                profissional.cpf = cpf_novo
                 profissional.especialidade = novos_dados_profissional["especialidade"]
                 profissional.registro_profissional = novos_dados_profissional["registro_profissional"]
-                self.__repositorio.salvar(self.__profissionais)
+                cpf_alterado = cpf_antigo != cpf_novo
+                if cpf_alterado:
+                    self.__repositorio.remove(cpf_antigo)
+                self.__repositorio.add(profissional)
+                if cpf_alterado:
+                    self.__controladorGeral.controlador_atendimento.salvar_atendimentos()
                 self.__tela_profissional.mostra_mensagem("Profissional atualizado com sucesso!")
         except (EntradaInvalidaException, ValueError) as e:
             self.__tela_profissional.mostra_mensagem(str(e))
+        except ProfissionalRepetidoException as e:
+            self.__tela_profissional.mostra_mensagem(str(e))
         except ProfissionalNaoEncontradoException as e:
-            self.__tela_profissional.mostra_mensagem(e)
+            self.__tela_profissional.mostra_mensagem(str(e))
 
     def lista_profissionais(self, permitir_selecao=False):
-        if not self.__profissionais:
+        profissionais = self.profissionais
+        if not profissionais:
             raise ListaVaziaException("profissionais")
         resultado = self.__tela_profissional.lista_profissionais(
-            self.__profissionais,
+            profissionais,
             permitir_selecao=permitir_selecao,
         )
         if permitir_selecao:
             return resultado
-        return self.__profissionais
+        return profissionais
 
     def excluir_profissional(self):
         profissional = self.lista_profissionais(permitir_selecao=True)
@@ -116,13 +122,14 @@ class ControladorProfissional:
             return
 
         try:
-            if profissional is not None:
-                self.__profissionais.remove(profissional)
-                self.__repositorio.salvar(self.__profissionais)
-                self.__tela_profissional.mostra_mensagem("Profissional removido com sucesso!")
-                self.lista_profissionais()
+            if self.pega_profissional_por_cpf(profissional.cpf) is None:
+                raise ProfissionalNaoEncontradoException(profissional.cpf)
+            self.__repositorio.remove(profissional.cpf)
+            self.__tela_profissional.mostra_mensagem(
+                "Profissional removido com sucesso!"
+            )
         except ProfissionalNaoEncontradoException as e:
-            self.__tela_profissional.mostra_mensagem(e)
+            self.__tela_profissional.mostra_mensagem(str(e))
 
     def retornar(self):
         self.__controladorGeral.abre_tela()

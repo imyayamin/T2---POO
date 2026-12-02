@@ -66,11 +66,19 @@ class TelaPaciente:
             raise ValueError("O nome não pode estar vazio.")
 
         try:
-            celular = int(celular)
-            cpf = int(cpf)
+            int(celular)
+        except ValueError:
+            raise EntradaInvalidaException("celular")
+        if len(cpf) != 11:
+            raise EntradaInvalidaException("CPF")
+        try:
+            int(cpf)
+        except ValueError:
+            raise EntradaInvalidaException("CPF")
+        try:
             idade = int(idade_texto)
         except (TypeError, ValueError):
-            raise EntradaInvalidaException("dados do paciente")
+            raise EntradaInvalidaException("idade")
 
         return {"nome": nome, "celular": celular, "cpf": cpf, "idade": idade}
 
@@ -104,10 +112,14 @@ class TelaPaciente:
         if evento != "-REMOVER-":
             return None
 
-        try:
-            return int(valores["-CPF-"].strip())
-        except (TypeError, ValueError):
+        cpf = valores["-CPF-"].strip()
+        if len(cpf) != 11:
             raise EntradaInvalidaException("CPF")
+        try:
+            int(cpf)
+        except ValueError:
+            raise EntradaInvalidaException("CPF")
+        return cpf
 
     def lista_pacientes(self, pacientes, permitir_selecao=False):
         linhas = [
