@@ -1,107 +1,307 @@
 from datetime import date
+from math import isfinite
 import re
-
+import FreeSimpleGUI as sg
 from entidade.pagamentoCartao import PagamentoCartao
 from entidade.pagamentoDinheiro import PagamentoDinheiro
 from entidade.pagamentoPix import PagamentoPix
+from limite.tema import COR_DESTAQUE, aplicar_tema
 
 
 class TelaPagamento:
     def tela_opcoes(self):
-        print("\n========== PAGAMENTOS ==========")
-        print("1 - Realizar pagamento")
-        print("2 - Listar pagamentos")
-        print("3 - Alterar pagamento")
-        print("4 - Remover pagamento")
-        print("0 - Voltar")
-        print("================================")
+        aplicar_tema()
+        layout = [
+            [
+                sg.Text(
+                    "Pagamentos",
+                    font=("Segoe UI", 16, "bold"),
+                    text_color=COR_DESTAQUE,
+                    justification="center",
+                    expand_x=True,
+                )
+            ],
+            [sg.Button("Realizar pagamento", size=(28, 2), key="-CADASTRAR-")],
+            [sg.Button("Listar pagamentos", size=(28, 2), key="-LISTAR-")],
+            [sg.Button("Alterar pagamento", size=(28, 2), key="-EDITAR-")],
+            [sg.Button("Remover pagamento", size=(28, 2), key="-REMOVER-")],
+            [sg.Button("Voltar", size=(28, 2), key="-VOLTAR-")],
+        ]
 
-        try:
-            return int(input("Escolha uma opção: "))
-        except ValueError:
-            return None
+        janela = sg.Window("Pagamentos", layout, element_justification="center")
+        evento, _ = janela.read()
+        janela.close()
+
+        opcoes = {
+            "-CADASTRAR-": 1,
+            "-LISTAR-": 2,
+            "-EDITAR-": 3,
+            "-REMOVER-": 4,
+            "-VOLTAR-": 0,
+            sg.WIN_CLOSED: 0,
+        }
+        return opcoes.get(evento)
 
     def pega_dados_pagamento(self, atendimentos):
         atendimento = self.seleciona_atendimento(atendimentos)
         if atendimento is None:
             return None
 
-        data_pagamento = self.informar_data()
-        tipo = self.escolher_tipo()
-        if tipo is None:
-            return None
-
-        dados = {
-            "tipo": tipo,
-            "data_pagamento": data_pagamento,
-            "atendimento": atendimento,
-            "paciente": atendimento.paciente,
-            "valor_pago": self.informar_valor(),
+        aplicar_tema()
+        tipos = {
+            "Dinheiro": "1",
+            "PIX": "2",
+            "Cartão de crédito": "3",
         }
+        layout = [
+            [
+                sg.Text(
+                    f"Atendimento: {atendimento.paciente.nome} | "
+                    f"Saldo: R$ {atendimento.calcular_valor_restante():.2f}"
+                )
+            ],
+            [sg.Text("Data do pagamento (AAAA-MM-DD)")],
+            [sg.Input(key="-DATA-", default_text=date.today().isoformat())],
+            [sg.Text("Forma de pagamento")],
+            [
+                sg.Combo(
+                    list(tipos),
+                    default_value="Dinheiro",
+                    readonly=True,
+                    enable_events=True,
+                    key="-TIPO-",
+                )
+            ],
+            [sg.Text("Valor pago (R$)")],
+            [sg.Input(key="-VALOR-")],
+            [sg.Text("CPF do pagador (11 dígitos)", key="-CPF-LABEL-", visible=False)],
+            [sg.Input(key="-CPF-", visible=False)],
+            [sg.Text("Número do cartão (16 dígitos)", key="-CARTAO-LABEL-", visible=False)],
+            [sg.Input(key="-CARTAO-", visible=False)],
+            [sg.Text("Bandeira", key="-BANDEIRA-LABEL-", visible=False)],
+            [
+                sg.Combo(
+                    ["visa", "mastercard", "elo"],
+                    default_value="visa",
+                    readonly=True,
+                    key="-BANDEIRA-",
+                    visible=False,
+                )
+            ],
+            [sg.Text("Parcelas", key="-PARCELAS-LABEL-", visible=False)],
+            [
+                sg.Combo(
+                    ["1", "2", "3"],
+                    default_value="1",
+                    readonly=True,
+                    key="-PARCELAS-",
+                    visible=False,
+                )
+            ],
+            [
+                sg.Button("Confirmar", key="-CONFIRMAR-"),
+                sg.Button("Cancelar", key="-CANCELAR-"),
+            ],
+        ]
+        janela = sg.Window(
+            "Realizar pagamento",
+            layout,
+            modal=True,
+            resizable=True,
+        )
 
-        if tipo == "2":
-            dados["cpf_pagador"] = self.informar_cpf()
-        elif tipo == "3":
-            dados["numero_cartao"] = self.informar_cartao()
-            dados["bandeira"] = self.informar_bandeira()
-            dados["parcelas"] = self.informar_parcelas()
+        while True:
+            evento, valores = janela.read()
+            if evento in (sg.WIN_CLOSED, "-CANCELAR-"):
+                janela.close()
+                return None
 
-        return dados
+            if evento == "-TIPO-":
+                eh_pix = valores["-TIPO-"] == "PIX"
+                eh_cartao = valores["-TIPO-"] == "Cartão de crédito"
+                for chave in ("-CPF-LABEL-", "-CPF-"):
+                    janela[chave].update(visible=eh_pix)
+                for chave in (
+                    "-CARTAO-LABEL-",
+                    "-CARTAO-",
+                    "-BANDEIRA-LABEL-",
+                    "-BANDEIRA-",
+                    "-PARCELAS-LABEL-",
+                    "-PARCELAS-",
+                ):
+                    janela[chave].update(visible=eh_cartao)
+                janela.refresh()
+                continue
+
+            if evento != "-CONFIRMAR-":
+                continue
+
+            try:
+                data_pagamento = date.fromisoformat(valores["-DATA-"].strip())
+                valor_pago = float(valores["-VALOR-"].strip().replace(",", "."))
+            except (AttributeError, ValueError):
+                self.mostrar_mensagem(
+                    "Informe uma data válida (AAAA-MM-DD) e um valor numérico."
+                )
+                continue
+
+            if not isfinite(valor_pago) or valor_pago <= 0:
+                self.mostrar_mensagem("O valor deve ser maior que zero.")
+                continue
+
+            tipo = tipos[valores["-TIPO-"]]
+            dados = {
+                "tipo": tipo,
+                "data_pagamento": data_pagamento,
+                "atendimento": atendimento,
+                "paciente": atendimento.paciente,
+                "valor_pago": valor_pago,
+            }
+
+            if tipo == "2":
+                cpf_pagador = re.sub(r"[.\-\s]", "", valores["-CPF-"].strip())
+                if not cpf_pagador.isdigit() or len(cpf_pagador) != 11:
+                    self.mostrar_mensagem(
+                        "CPF inválido. Informe os 11 dígitos do CPF."
+                    )
+                    continue
+                dados["cpf_pagador"] = cpf_pagador
+            elif tipo == "3":
+                numero_cartao = re.sub(
+                    r"[\s-]", "", valores["-CARTAO-"].strip()
+                )
+                if not numero_cartao.isdigit() or len(numero_cartao) != 16:
+                    self.mostrar_mensagem(
+                        "Número inválido. Informe os 16 dígitos do cartão."
+                    )
+                    continue
+                dados["numero_cartao"] = numero_cartao
+                dados["bandeira"] = valores["-BANDEIRA-"]
+                dados["parcelas"] = int(valores["-PARCELAS-"])
+
+            janela.close()
+            return dados
 
     def seleciona_atendimento(self, atendimentos):
         if not atendimentos:
             self.mostrar_mensagem("Nenhum atendimento cadastrado.")
             return None
-
-        print("\nAtendimentos:")
-        for indice, atendimento in enumerate(atendimentos, start=1):
-            print(
-                f"{indice} - {atendimento.data.isoformat()} "
-                f"{atendimento.horario_inicio.strftime('%H:%M')} | "
-                f"{atendimento.paciente.nome} | "
-                f"Saldo: R$ {atendimento.calcular_valor_restante():.2f}"
-            )
-
-        while True:
-            try:
-                escolha = int(input("Escolha o atendimento: "))
-            except ValueError:
-                self.mostrar_mensagem("Digite um número válido.")
-                continue
-
-            if 1 <= escolha <= len(atendimentos):
-                return atendimentos[escolha - 1]
-            self.mostrar_mensagem("Opção inválida.")
+        return self.__mostra_lista(
+            atendimentos,
+            "Selecione um atendimento",
+            self.__formata_atendimento,
+            permitir_selecao=True,
+        )
 
     def seleciona_pagamento(self, registros):
-        self.lista_pagamentos(registros)
-        while True:
-            try:
-                escolha = int(input("Escolha o pagamento: "))
-            except ValueError:
-                self.mostrar_mensagem("Digite um número válido.")
-                continue
-
-            if 1 <= escolha <= len(registros):
-                return registros[escolha - 1]
-            self.mostrar_mensagem("Opção inválida.")
+        if not registros:
+            self.mostrar_mensagem("Nenhum pagamento cadastrado.")
+            return None
+        return self.__mostra_lista(
+            registros,
+            "Selecione um pagamento",
+            self.__formata_registro_pagamento,
+            permitir_selecao=True,
+        )
 
     def lista_pagamentos(self, registros):
         if not registros:
             self.mostrar_mensagem("Nenhum pagamento cadastrado.")
             return
+        self.__mostra_lista(
+            registros,
+            "Pagamentos cadastrados",
+            self.__formata_registro_pagamento,
+        )
 
-        print("\nPagamentos cadastrados:")
-        for indice, (pagamento, atendimento) in enumerate(registros, start=1):
-            tipo, detalhe = self.__detalhes_pagamento(pagamento)
-            print(
-                f"{indice} - {pagamento.data_pagamento.isoformat()} | "
-                f"{tipo} | R$ {pagamento.valor_pago:.2f} | "
-                f"Paciente: {pagamento.paciente.nome} | "
-                f"Atendimento: {atendimento.data.isoformat()} "
-                f"{atendimento.horario_inicio.strftime('%H:%M')}"
-                f"{detalhe}"
-            )
+    def confirmar_remocao(self):
+        aplicar_tema()
+        resposta = sg.popup_yes_no(
+            "Confirma a remoção do pagamento?",
+            title="Confirmar remoção",
+        )
+        return resposta == "Yes"
+
+    def mostrar_mensagem(self, mensagem):
+        aplicar_tema()
+        sg.popup_ok(str(mensagem), title="Pagamento")
+
+    def __mostra_lista(
+        self,
+        itens,
+        titulo,
+        formatador,
+        permitir_selecao=False,
+    ):
+        linhas = [
+            f"{indice} - {formatador(item)}"
+            for indice, item in enumerate(itens, start=1)
+        ]
+        chave_lista = "-ITENS-"
+        aplicar_tema()
+        layout = [
+            [
+                sg.Text(
+                    titulo,
+                    font=("Segoe UI", 14, "bold"),
+                    text_color=COR_DESTAQUE,
+                )
+            ],
+            [
+                sg.Listbox(
+                    linhas,
+                    size=(82, 12),
+                    expand_x=True,
+                    expand_y=True,
+                    key=chave_lista,
+                    enable_events=permitir_selecao,
+                )
+            ],
+            [
+                sg.Button("Fechar", key="-FECHAR-"),
+                sg.Button("Selecionar", key="-SELECIONAR-", visible=False),
+            ],
+        ]
+        janela = sg.Window(titulo, layout, modal=True, resizable=True)
+
+        while True:
+            evento, valores = janela.read()
+            if evento in (sg.WIN_CLOSED, "-FECHAR-"):
+                janela.close()
+                return None
+
+            if permitir_selecao and evento == chave_lista:
+                janela["-SELECIONAR-"].update(
+                    visible=bool(valores[chave_lista])
+                )
+            elif (
+                permitir_selecao
+                and evento == "-SELECIONAR-"
+                and valores[chave_lista]
+            ):
+                indice = int(valores[chave_lista][0].split(" - ", 1)[0]) - 1
+                item = itens[indice]
+                janela.close()
+                return item
+
+    def __formata_atendimento(self, atendimento):
+        return (
+            f"{atendimento.data.isoformat()} às "
+            f"{atendimento.horario_inicio.strftime('%H:%M')} | "
+            f"Paciente: {atendimento.paciente.nome} | "
+            f"Saldo: R$ {atendimento.calcular_valor_restante():.2f}"
+        )
+
+    def __formata_registro_pagamento(self, registro):
+        pagamento, atendimento = registro
+        tipo, detalhe = self.__detalhes_pagamento(pagamento)
+        return (
+            f"{pagamento.data_pagamento.isoformat()} | {tipo} | "
+            f"R$ {pagamento.valor_pago:.2f} | "
+            f"Paciente: {pagamento.paciente.nome} | "
+            f"Atendimento: {atendimento.data.isoformat()} "
+            f"{atendimento.horario_inicio.strftime('%H:%M')}{detalhe}"
+        )
 
     def __detalhes_pagamento(self, pagamento):
         if isinstance(pagamento, PagamentoPix):
@@ -115,91 +315,3 @@ class TelaPagamento:
         if isinstance(pagamento, PagamentoDinheiro):
             return "Dinheiro", ""
         return "Outro", ""
-
-    def confirmar_remocao(self):
-        return input("Confirma a remoção? (s/n): ").strip().lower() == "s"
-
-    def informar_data(self):
-        while True:
-            try:
-                return date.fromisoformat(
-                    input("Data do pagamento (AAAA-MM-DD): ").strip()
-                )
-            except ValueError:
-                self.mostrar_mensagem("Data inválida. Use o formato AAAA-MM-DD.")
-
-    def escolher_tipo(self):
-        print("\nFORMA DE PAGAMENTO")
-        print("1 - Dinheiro")
-        print("2 - PIX")
-        print("3 - Cartão de crédito")
-
-        tipo = input("Digite a opção: ").strip()
-        if tipo not in ("1", "2", "3"):
-            self.mostrar_mensagem("Opção inválida.")
-            return None
-        return tipo
-
-    def informar_valor(self):
-        while True:
-            try:
-                valor = float(input("Digite o valor a pagar: R$ ").replace(",", "."))
-                if valor <= 0:
-                    self.mostrar_mensagem("O valor deve ser maior que zero.")
-                    continue
-                return valor
-            except ValueError:
-                self.mostrar_mensagem("Digite um valor válido.")
-
-    def informar_cpf(self):
-        while True:
-            cpf = re.sub(
-                r"[.\-\s]",
-                "",
-                input("Digite o CPF do pagador (11 dígitos): ").strip(),
-            )
-            if cpf.isdigit() and len(cpf) == 11:
-                return cpf
-            self.mostrar_mensagem(
-                "CPF inválido. Informe os 11 dígitos do CPF."
-            )
-
-    def informar_cartao(self):
-        while True:
-            numero = re.sub(
-                r"[\s-]",
-                "",
-                input("Digite o número do cartão (16 dígitos): ").strip(),
-            )
-            if numero.isdigit() and len(numero) == 16:
-                return numero
-            self.mostrar_mensagem(
-                "Número inválido. Informe os 16 dígitos do cartão."
-            )
-
-    def informar_bandeira(self):
-        bandeiras = {"visa", "mastercard", "elo"}
-        while True:
-            bandeira = input(
-                "Digite a bandeira do cartão (Visa, Mastercard ou Elo): "
-            ).strip().lower()
-            if bandeira in bandeiras:
-                return bandeira
-            self.mostrar_mensagem(
-                "Bandeira inválida. Escolha Visa, Mastercard ou Elo."
-            )
-
-    def informar_parcelas(self):
-        while True:
-            try:
-                parcelas = int(input("Em quantas vezes deseja pagar (1 a 3)? "))
-                if 1 <= parcelas <= 3:
-                    return parcelas
-                self.mostrar_mensagem(
-                    "Quantidade de parcelas inválida. Escolha entre 1 e 3."
-                )
-            except ValueError:
-                self.mostrar_mensagem("Digite um número válido.")
-
-    def mostrar_mensagem(self, mensagem):
-        print(mensagem)

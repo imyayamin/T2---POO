@@ -6,8 +6,8 @@ class PacienteDAO(DAO):
         super().__init__('pacientes.pkl')
 
     def add(self, paciente: Paciente):
-        if (isinstance(paciente.CPF, int)) and (paciente is not None) and isinstance(paciente, Paciente):
-            super().add(paciente.CPF, paciente)
+        if (isinstance(paciente.cpf, int)) and (paciente is not None) and isinstance(paciente, Paciente):
+            super().add(paciente.cpf, paciente)
 
     def get(self, key: int):   
         if isinstance(key, int):

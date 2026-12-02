@@ -81,28 +81,25 @@ class ControladorPaciente:
             return
 
         try:
-            cpf_informado = self.__tela_paciente.seleciona_paciente(
-                paciente_selecionado
-            )
+            cpf = self.__tela_paciente.seleciona_paciente(paciente_selecionado)
         except (EntradaInvalidaException, ValueError) as e:
             self.__tela_paciente.mostra_mensagem(str(e))
             return
 
-        if cpf_informado is None:
+        if cpf is None:
             return
 
-        if cpf_informado != paciente_selecionado.cpf:
+        if cpf != paciente_selecionado.cpf:
             self.__tela_paciente.mostra_mensagem(
                 "O CPF informado não corresponde ao paciente selecionado."
             )
             return
 
         try:
-            paciente = self.__repositorio.get(cpf_informado)
+            paciente = self.pega_paciente_por_cpf(cpf)
             if paciente is None:
-                raise PacienteNaoEncontradoException(cpf_informado)
-
-            self.__repositorio.remove(paciente.cpf)
+                raise PacienteNaoEncontradoException(cpf)
+            self.__repositorio.remove(cpf)
             self.__tela_paciente.mostra_mensagem("Paciente removido com sucesso!")
         except PacienteNaoEncontradoException as e:
             self.__tela_paciente.mostra_mensagem(str(e))
