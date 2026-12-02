@@ -3,7 +3,7 @@ from entidade.abstractPessoa import AbstractPessoa
 
 class Pessoa(AbstractPessoa, ABC):
 
-    def __init__(self, nome: str, celular: str, cpf: str):
+    def __init__(self, nome: str, celular: str, cpf: int):
         self.__nome = nome
         self.__celular = celular
         self.__cpf = cpf
@@ -29,5 +29,5 @@ class Pessoa(AbstractPessoa, ABC):
         self.__celular = celular
 
     @cpf.setter
-    def cpf(self, cpf: str):
+    def cpf(self, cpf: int):
         self.__cpf = cpf

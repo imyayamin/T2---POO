@@ -1,6 +1,6 @@
 from entidade.paciente import Paciente
 from limite.telaPaciente import TelaPaciente
-from persistencia.repositorioPaciente import RepositorioPaciente
+from persistencia.pacienteDAO import PacienteDAO
 from exceptions.exceptions import (
     AcompanhanteObrigatorioException,
     EntradaInvalidaException,
@@ -11,20 +11,16 @@ from exceptions.exceptions import (
 
 class ControladorPaciente:
     def __init__(self, controladorGeral):
-        self.__repositorio = RepositorioPaciente()
-        self.__pacientes = self.__repositorio.carregar()
+        self.__repositorio = PacienteDAO()
         self.__tela_paciente = TelaPaciente()
         self.__controladorGeral = controladorGeral
 
     @property
     def pacientes(self):
-        return self.__pacientes
+        return self.__repositorio.get_all()
 
     def pega_paciente_por_cpf(self, cpf):
-        for paciente in self.__pacientes:
-            if paciente.cpf == cpf:
-                return paciente
-        return None
+        return self.__repositorio.get(cpf)
 
     def incluir_paciente(self):
         try:
@@ -58,23 +54,21 @@ class ControladorPaciente:
                     raise AcompanhanteObrigatorioException()
 
             novo_paciente = Paciente(nome, celular, cpf, idade, acompanhante)
-            self.__pacientes.append(novo_paciente)
-            self.__repositorio.salvar(self.__pacientes)
+            self.__repositorio.add(novo_paciente)
             self.__tela_paciente.mostra_mensagem("Paciente cadastrado com sucesso!")
 
         except (ValueError, PacienteRepetidoException, AcompanhanteObrigatorioException) as e:
             self.__tela_paciente.mostra_mensagem(str(e))
 
     def listar_pacientes(self, permitir_selecao=False):
-        if not self.__pacientes:
-            raise ListaVaziaException("pacientes")
-        paciente_selecionado = self.__tela_paciente.lista_pacientes(
-            self.__pacientes,
-            permitir_selecao=permitir_selecao,
-        )
+        pacientes = self.pacientes
+        if not pacientes:
+            raise ListaVaziaException("pacientes.")
+
+        paciente_selecionado = self.__tela_paciente.lista_pacientes(pacientes, permitir_selecao = permitir_selecao)
         if permitir_selecao:
             return paciente_selecionado
-        return self.__pacientes
+        return pacientes
 
     def remover_paciente(self):
         try:
@@ -87,26 +81,28 @@ class ControladorPaciente:
             return
 
         try:
-            cpf = self.__tela_paciente.seleciona_paciente(paciente_selecionado)
+            cpf_informado = self.__tela_paciente.seleciona_paciente(
+                paciente_selecionado
+            )
         except (EntradaInvalidaException, ValueError) as e:
             self.__tela_paciente.mostra_mensagem(str(e))
             return
 
-        if cpf is None:
+        if cpf_informado is None:
             return
 
-        if cpf != paciente_selecionado.cpf:
+        if cpf_informado != paciente_selecionado.cpf:
             self.__tela_paciente.mostra_mensagem(
                 "O CPF informado não corresponde ao paciente selecionado."
             )
             return
 
         try:
-            paciente = self.pega_paciente_por_cpf(cpf)
+            paciente = self.__repositorio.get(cpf_informado)
             if paciente is None:
-                raise PacienteNaoEncontradoException(cpf)
-            self.__pacientes.remove(paciente)
-            self.__repositorio.salvar(self.__pacientes)
+                raise PacienteNaoEncontradoException(cpf_informado)
+
+            self.__repositorio.remove(paciente.cpf)
             self.__tela_paciente.mostra_mensagem("Paciente removido com sucesso!")
         except PacienteNaoEncontradoException as e:
             self.__tela_paciente.mostra_mensagem(str(e))
