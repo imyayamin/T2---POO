@@ -8,8 +8,18 @@ from controle.controladorRelatorio import ControladorRelatorio
 from limite.telaGeral import TelaGeral
 
 class ControladorGeral:
+    __instancia = None
+    __inicializado = False
+
+    def __new__(cls):
+        if cls.__instancia is None:
+            cls.__instancia = super().__new__(cls)
+        return cls.__instancia
 
     def __init__(self):
+        if self.__inicializado:
+            return
+
         self.__controladorPaciente = ControladorPaciente(self)
         self.__controladorProfissional = ControladorProfissional(self)
         self.__controladorClinica = ControladorClinica(self)
@@ -25,6 +35,7 @@ class ControladorGeral:
             self.__controladorAtendimento,
         )
         self.__telaGeral = TelaGeral()
+        self.__inicializado = True
         
 
     @property
