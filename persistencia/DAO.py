@@ -4,7 +4,7 @@ from pathlib import Path
 
 class DAO(ABC):
     def __init__(self, datasource = ' '):
-        self.__datasource = datasource
+        self.__datasource = Path(datasource)
         self.__cache = {}
         try:
             self.__load()
