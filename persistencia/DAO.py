@@ -13,38 +13,33 @@ class DAO(ABC):
             self.__dump()
 
     def __dump(self):
-        with self.__datasource.open("wb") as arquivo:
-            pickle.dump(self.__cache, arquivo)
+        pickle.dump(self.__cache, self.__datasource.open("wb"))
 
     def __load(self):
-        with self.__datasource.open("rb") as arquivo:
-            cache = pickle.load(arquivo)
-        if not isinstance(cache, dict):
-            raise ValueError(
-                f"Os dados em {self.__datasource} não possuem o formato esperado."
-            )
-        self.__cache = cache
+        self.__cache = pickle.load(self.__datasource.open("rb"))
     
-    @abstractmethod
     def add(self, key, obj):
         self.__cache[key] = obj
         self.__dump()
 
     def get(self, key):
-        return self.__cache.get(key)
+        try:
+            return self.__cache.get(key)
+        except KeyError:
+            pass
 
     def remove(self, key):
-        if key not in self.__cache:
-            return None
-        objeto = self.__cache.pop(key)
-        self.__dump()
-        return objeto
+        try:
+            self.__cache.pop(key)
+            self.__dump()
+        except KeyError:
+            pass
 
     def get_all(self):
-        return list(self.__cache.values())
-
-    def salvar(self):
-        self.__dump()
+        objetos = []
+        for chave in self.__cache:
+            objetos.append(self.__cache[chave])
+        return objetos
 
     def _proxima_chave_inteira(self):
         chaves = [

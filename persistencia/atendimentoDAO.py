@@ -1,7 +1,6 @@
 from entidade.atendimento import Atendimento
 from persistencia.DAO import DAO
 
-
 class AtendimentoDAO(DAO):
     def __init__(self):
         super().__init__("atendimentos.pkl")

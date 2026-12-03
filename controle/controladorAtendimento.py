@@ -22,8 +22,10 @@ class ControladorAtendimento:
     def atendimentos(self):
         return self.__repositorio.get_all()
 
-    def salvar_atendimentos(self):
-        self.__repositorio.salvar()
+    def atualizar_atendimentos(self):
+        for atendimento in self.atendimentos:
+            self.__repositorio.remove(atendimento)
+            self.__repositorio.add(atendimento)
 
     def localizar_atendimento(self, referencia):
         for atendimento in self.atendimentos:
@@ -73,7 +75,7 @@ class ControladorAtendimento:
                 pagamento.atendimento = atendimento
                 pagamento.paciente = atendimento.paciente
 
-        self.__repositorio.salvar()
+        self.atualizar_atendimentos()
 
     def abre_tela(self):
         lista_opcoes = {
@@ -256,9 +258,9 @@ class ControladorAtendimento:
         atendimento.valor = self.obter_valor_atendimento(
             dados["tipo_atendimento"]
         )
-        self.salvar_atendimentos()
-        self.__controladorGeral.controlador_pagamento.salvar_pagamentos()
-        self.__controladorGeral.controlador_procedimento.salvar_procedimentos()
+        self.atualizar_atendimentos()
+        self.__controladorGeral.controlador_pagamento.atualizar_pagamentos()
+        self.__controladorGeral.controlador_procedimento.atualizar_procedimentos()
         self.__tela_atendimento.mostra_mensagem(
             "Atendimento atualizado com sucesso."
         )

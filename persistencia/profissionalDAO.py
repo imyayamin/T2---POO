@@ -1,7 +1,6 @@
 from entidade.profissional import Profissional
 from persistencia.DAO import DAO
 
-
 class ProfissionalDAO(DAO):
     def __init__(self):
         super().__init__("profissionais.pkl")

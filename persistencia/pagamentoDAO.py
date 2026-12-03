@@ -1,7 +1,6 @@
 from entidade.abstractPagamento import Pagamento
 from persistencia.DAO import DAO
 
-
 class PagamentoDAO(DAO):
     def __init__(self):
         super().__init__("pagamentos.pkl")

@@ -1,7 +1,6 @@
 from entidade.procedimento import Procedimento
 from persistencia.DAO import DAO
 
-
 class ProcedimentoDAO(DAO):
     def __init__(self):
         super().__init__("procedimentos.pkl")

@@ -41,14 +41,17 @@ class ControladorPagamento:
             pagamento.paciente = atendimento.paciente
             atendimento.pagamentos.append(pagamento)
 
-        self.__controladorAtendimento.salvar_atendimentos()
+        self.atualizar_pagamentos()
+        self.__controladorAtendimento.atualizar_atendimentos()
 
     @property
     def pagamentos(self):
         return self.__pagamentoDAO.get_all()
 
-    def salvar_pagamentos(self):
-        self.__pagamentoDAO.salvar()
+    def atualizar_pagamentos(self):
+        for pagamento in self.pagamentos:
+            self.__pagamentoDAO.remove(pagamento)
+            self.__pagamentoDAO.add(pagamento)
 
     def remover_do_atendimento(self, atendimento):
         for pagamento in self.pagamentos:
@@ -143,7 +146,7 @@ class ControladorPagamento:
         resultado = atendimento.registrar_pagamento(pagamento)
         if pagamento in atendimento.pagamentos:
             self.__pagamentoDAO.add(pagamento)
-            self.__controladorAtendimento.salvar_atendimentos()
+            self.__controladorAtendimento.atualizar_atendimentos()
         return resultado
 
     def cadastrar_pagamento(self):
@@ -186,7 +189,7 @@ class ControladorPagamento:
             )
             return
         self.__pagamentoDAO.remove(pagamento_original)
-        self.__controladorAtendimento.salvar_atendimentos()
+        self.__controladorAtendimento.atualizar_atendimentos()
 
         pagamentos_antes = len(dados["atendimento"].pagamentos)
         mensagem = self.realizar_pagamento(**dados)
@@ -204,7 +207,7 @@ class ControladorPagamento:
                 )
             else:
                 self.__pagamentoDAO.add(pagamento_original)
-                self.__controladorAtendimento.salvar_atendimentos()
+                self.__controladorAtendimento.atualizar_atendimentos()
             self.__tela_pagamento.mostrar_mensagem(mensagem)
             return
 
@@ -231,7 +234,7 @@ class ControladorPagamento:
 
         if atendimento.remover_pagamento(pagamento):
             self.__pagamentoDAO.remove(pagamento)
-            self.__controladorAtendimento.salvar_atendimentos()
+            self.__controladorAtendimento.atualizar_atendimentos()
             self.__tela_pagamento.mostrar_mensagem(
                 "Pagamento removido com sucesso."
             )

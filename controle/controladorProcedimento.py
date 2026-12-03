@@ -47,14 +47,17 @@ class ControladorProcedimento:
                 procedimento.profissional = profissional
             atendimento.procedimentos.append(procedimento)
 
-        self.__controladorAtendimento.salvar_atendimentos()
+        self.atualizar_procedimentos()
+        self.__controladorAtendimento.atualizar_atendimentos()
 
     @property
     def procedimentos(self):
         return self.__procedimentoDAO.get_all()
 
-    def salvar_procedimentos(self):
-        self.__procedimentoDAO.salvar()
+    def atualizar_procedimentos(self):
+        for procedimento in self.procedimentos:
+            self.__procedimentoDAO.remove(procedimento)
+            self.__procedimentoDAO.add(procedimento)
 
     def remover_do_atendimento(self, atendimento):
         for procedimento in self.procedimentos:
@@ -100,15 +103,10 @@ class ControladorProcedimento:
         if custo <= 0:
             return "O custo do procedimento deve ser maior que zero."
 
-        procedimento = Procedimento(
-            descricao,
-            custo,
-            profissional,
-            atendimento,
-        )
+        procedimento = Procedimento(descricao, custo, profissional, atendimento)
 
         atendimento.adicionar_procedimento(procedimento)
         self.__procedimentoDAO.add(procedimento)
-        self.__controladorAtendimento.salvar_atendimentos()
+        self.__controladorAtendimento.atualizar_atendimentos()
 
         return "Procedimento cadastrado com sucesso!"

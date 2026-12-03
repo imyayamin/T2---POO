@@ -1,23 +1,15 @@
-import pickle
-from pathlib import Path
+from persistencia.DAO import DAO
 
 
-class RepositorioRelatorio:
-    def __init__(self, caminho="dados/relatorios.pkl"):
-        self.__caminho = Path(caminho)
-        self.__caminho.parent.mkdir(parents=True, exist_ok=True)
+class RelatorioDAO(DAO):
+    def __init__(self):
+        super().__init__("relatorios.pkl")
 
-    def salvar(self, relatorios):
-        with open(self.__caminho, "wb") as arquivo:
-            pickle.dump(relatorios, arquivo)
+    def add(self, tipo, relatorio):
+        super().add(tipo, relatorio)
 
-    def carregar(self):
-        if not self.__caminho.exists():
-            return []
+    def get(self, tipo):
+        return super().get(tipo)
 
-        try:
-            with open(self.__caminho, "rb") as arquivo:
-                relatorios = pickle.load(arquivo)
-            return relatorios if isinstance(relatorios, list) else []
-        except (OSError, EOFError, pickle.PickleError):
-            return []
+    def remove(self, tipo):
+        return super().remove(tipo)
