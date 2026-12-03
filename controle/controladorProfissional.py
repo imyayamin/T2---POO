@@ -81,6 +81,8 @@ class ControladorProfissional:
                 self.__repositorio.add(profissional)
                 if cpf_alterado:
                     self.__controladorGeral.controlador_atendimento.salvar_atendimentos()
+                    self.__controladorGeral.controlador_pagamento.salvar_pagamentos()
+                    self.__controladorGeral.controlador_procedimento.salvar_procedimentos()
                 self.__tela_profissional.mostra_mensagem("Profissional atualizado com sucesso!")
         except (EntradaInvalidaException, ValueError) as e:
             self.__tela_profissional.mostra_mensagem(str(e))

@@ -2,10 +2,11 @@ from .profissional import Profissional
 
 class Procedimento:
 
-    def __init__(self, descricao: str, custo: float, profissional: Profissional):
+    def __init__(self, descricao: str, custo: float, profissional: Profissional, atendimento=None):
         self.__descricao = descricao
         self.__custo = custo
         self.__profissional = profissional
+        self.__atendimento = atendimento
 
     @property
     def descricao(self):
@@ -19,6 +20,10 @@ class Procedimento:
     def profissional(self):
         return self.__profissional
 
+    @property
+    def atendimento(self):
+        return self.__atendimento
+
     @descricao.setter
     def descricao(self, descricao: str):
         self.__descricao = descricao
@@ -30,3 +35,7 @@ class Procedimento:
     @profissional.setter
     def profissional(self, profissional: Profissional):
         self.__profissional = profissional
+
+    @atendimento.setter
+    def atendimento(self, atendimento):
+        self.__atendimento = atendimento

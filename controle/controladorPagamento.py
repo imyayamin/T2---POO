@@ -2,19 +2,59 @@ from entidade.pagamentoCartao import PagamentoCartao
 from entidade.pagamentoDinheiro import PagamentoDinheiro
 from entidade.pagamentoPix import PagamentoPix
 from limite.telaPagamento import TelaPagamento
+from persistencia.pagamentoDAO import PagamentoDAO
 
 class ControladorPagamento:
     def __init__(self, controladorGeral):
         self.__controladorGeral = controladorGeral
+        self.__controladorAtendimento = controladorGeral.controlador_atendimento
+        self.__pagamentoDAO = PagamentoDAO()
         self.__tela_pagamento = TelaPagamento()
+        self.__sincronizar_pagamentos()
+
+    def __sincronizar_pagamentos(self):
+        pagamentos_antigos = []
+        for atendimento in self.__controladorAtendimento.atendimentos:
+            for pagamento in atendimento.pagamentos:
+                pagamento.atendimento = atendimento
+                pagamento.paciente = atendimento.paciente
+                pagamentos_antigos.append(pagamento)
+
+        if not self.__pagamentoDAO.get_all():
+            for pagamento in pagamentos_antigos:
+                self.__pagamentoDAO.add(pagamento)
+
+        for atendimento in self.__controladorAtendimento.atendimentos:
+            atendimento.pagamentos.clear()
+
+        for pagamento in self.__pagamentoDAO.get_all():
+            if pagamento.atendimento is None:
+                raise ValueError("Um pagamento não está ligado a um atendimento.")
+
+            atendimento = self.__controladorAtendimento.localizar_atendimento(
+                pagamento.atendimento
+            )
+            if atendimento is None:
+                raise ValueError("Não foi possível localizar o atendimento do pagamento.")
+
+            pagamento.atendimento = atendimento
+            pagamento.paciente = atendimento.paciente
+            atendimento.pagamentos.append(pagamento)
+
+        self.__controladorAtendimento.salvar_atendimentos()
 
     @property
     def pagamentos(self):
-        return [
-            pagamento
-            for atendimento in self.__controladorGeral.controlador_atendimento.atendimentos
-            for pagamento in atendimento.pagamentos
-        ]
+        return self.__pagamentoDAO.get_all()
+
+    def salvar_pagamentos(self):
+        self.__pagamentoDAO.salvar()
+
+    def remover_do_atendimento(self, atendimento):
+        for pagamento in self.pagamentos:
+            if pagamento.atendimento is atendimento:
+                atendimento.remover_pagamento(pagamento)
+                self.__pagamentoDAO.remove(pagamento)
 
     def abre_tela(self):
         opcoes = {
@@ -102,7 +142,8 @@ class ControladorPagamento:
     def __registrar_pagamento(self, atendimento, pagamento):
         resultado = atendimento.registrar_pagamento(pagamento)
         if pagamento in atendimento.pagamentos:
-            self.__controladorGeral.controlador_atendimento.salvar_atendimentos()
+            self.__pagamentoDAO.add(pagamento)
+            self.__controladorAtendimento.salvar_atendimentos()
         return resultado
 
     def cadastrar_pagamento(self):
@@ -139,14 +180,18 @@ class ControladorPagamento:
         if dados is None:
             return
 
-        pagamentos_antes = {
-            id(pagamento) for pagamento in dados["atendimento"].pagamentos
-        }
-        atendimento_original.remover_pagamento(pagamento_original)
+        if not atendimento_original.remover_pagamento(pagamento_original):
+            self.__tela_pagamento.mostrar_mensagem(
+                "Não foi possível alterar o pagamento."
+            )
+            return
+        self.__pagamentoDAO.remove(pagamento_original)
+        self.__controladorAtendimento.salvar_atendimentos()
+
+        pagamentos_antes = len(dados["atendimento"].pagamentos)
         mensagem = self.realizar_pagamento(**dados)
-        novo_pagamento_criado = any(
-            id(pagamento) not in pagamentos_antes
-            for pagamento in dados["atendimento"].pagamentos
+        novo_pagamento_criado = (
+            len(dados["atendimento"].pagamentos) > pagamentos_antes
         )
         if not novo_pagamento_criado:
             resultado_restauracao = atendimento_original.registrar_pagamento(
@@ -157,6 +202,9 @@ class ControladorPagamento:
                     "Falha ao restaurar o pagamento original: "
                     f"{resultado_restauracao}"
                 )
+            else:
+                self.__pagamentoDAO.add(pagamento_original)
+                self.__controladorAtendimento.salvar_atendimentos()
             self.__tela_pagamento.mostrar_mensagem(mensagem)
             return
 
@@ -182,7 +230,8 @@ class ControladorPagamento:
             return
 
         if atendimento.remover_pagamento(pagamento):
-            self.__controladorGeral.controlador_atendimento.salvar_atendimentos()
+            self.__pagamentoDAO.remove(pagamento)
+            self.__controladorAtendimento.salvar_atendimentos()
             self.__tela_pagamento.mostrar_mensagem(
                 "Pagamento removido com sucesso."
             )
@@ -192,8 +241,7 @@ class ControladorPagamento:
             )
 
     def __registros_pagamento(self):
-        return [
-            (pagamento, atendimento)
-            for atendimento in self.__controladorGeral.controlador_atendimento.atendimentos
-            for pagamento in atendimento.pagamentos
-        ]
+        registros = []
+        for pagamento in self.pagamentos:
+            registros.append((pagamento, pagamento.atendimento))
+        return registros

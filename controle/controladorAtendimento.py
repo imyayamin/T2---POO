@@ -25,6 +25,17 @@ class ControladorAtendimento:
     def salvar_atendimentos(self):
         self.__repositorio.salvar()
 
+    def localizar_atendimento(self, referencia):
+        for atendimento in self.atendimentos:
+            if atendimento.data == referencia.data:
+                if atendimento.horario_inicio == referencia.horario_inicio:
+                    if atendimento.horario_fim == referencia.horario_fim:
+                        if atendimento.clinica.nome == referencia.clinica.nome:
+                            if atendimento.paciente.cpf == referencia.paciente.cpf:
+                                if atendimento.profissional.cpf == referencia.profissional.cpf:
+                                    return atendimento
+        return None
+
     def __reconciliar_referencias(self):
         clinicas = {
             clinica.nome: clinica
@@ -53,6 +64,7 @@ class ControladorAtendimento:
                 atendimento.profissional = profissional
 
             for procedimento in atendimento.procedimentos:
+                procedimento.atendimento = atendimento
                 profissional = profissionais.get(procedimento.profissional.cpf)
                 if profissional is not None:
                     procedimento.profissional = profissional
@@ -245,6 +257,8 @@ class ControladorAtendimento:
             dados["tipo_atendimento"]
         )
         self.salvar_atendimentos()
+        self.__controladorGeral.controlador_pagamento.salvar_pagamentos()
+        self.__controladorGeral.controlador_procedimento.salvar_procedimentos()
         self.__tela_atendimento.mostra_mensagem(
             "Atendimento atualizado com sucesso."
         )
@@ -263,6 +277,12 @@ class ControladorAtendimento:
         if atendimento is None:
             return
 
+        self.__controladorGeral.controlador_pagamento.remover_do_atendimento(
+            atendimento
+        )
+        self.__controladorGeral.controlador_procedimento.remover_do_atendimento(
+            atendimento
+        )
         self.__repositorio.remove(atendimento)
         self.__tela_atendimento.mostra_mensagem(
             "Atendimento removido com sucesso."

@@ -1,5 +1,6 @@
 from entidade.procedimento import Procedimento
 from limite.telaProcedimento import TelaProcedimento
+from persistencia.procedimentoDAO import ProcedimentoDAO
 
 
 class ControladorProcedimento:
@@ -8,7 +9,58 @@ class ControladorProcedimento:
         self.__controladorGeral = controladorGeral
         self.__controladorAtendimento = controladorAtendimento
         self.__controladorProfissional = controladorProfissional
+        self.__procedimentoDAO = ProcedimentoDAO()
         self.__telaProcedimento = TelaProcedimento()
+        self.__sincronizar_procedimentos()
+
+    def __sincronizar_procedimentos(self):
+        procedimentos_antigos = []
+        for atendimento in self.__controladorAtendimento.atendimentos:
+            for procedimento in atendimento.procedimentos:
+                procedimento.atendimento = atendimento
+                procedimentos_antigos.append(procedimento)
+
+        if not self.__procedimentoDAO.get_all():
+            for procedimento in procedimentos_antigos:
+                self.__procedimentoDAO.add(procedimento)
+
+        for atendimento in self.__controladorAtendimento.atendimentos:
+            atendimento.procedimentos.clear()
+
+        for procedimento in self.__procedimentoDAO.get_all():
+            if procedimento.atendimento is None:
+                raise ValueError("Um procedimento não está ligado a um atendimento.")
+
+            atendimento = self.__controladorAtendimento.localizar_atendimento(
+                procedimento.atendimento
+            )
+            if atendimento is None:
+                raise ValueError(
+                    "Não foi possível localizar o atendimento do procedimento."
+                )
+
+            procedimento.atendimento = atendimento
+            profissional = self.__controladorProfissional.pega_profissional_por_cpf(
+                procedimento.profissional.cpf
+            )
+            if profissional is not None:
+                procedimento.profissional = profissional
+            atendimento.procedimentos.append(procedimento)
+
+        self.__controladorAtendimento.salvar_atendimentos()
+
+    @property
+    def procedimentos(self):
+        return self.__procedimentoDAO.get_all()
+
+    def salvar_procedimentos(self):
+        self.__procedimentoDAO.salvar()
+
+    def remover_do_atendimento(self, atendimento):
+        for procedimento in self.procedimentos:
+            if procedimento.atendimento is atendimento:
+                atendimento.procedimentos.remove(procedimento)
+                self.__procedimentoDAO.remove(procedimento)
 
     def abre_tela(self):
         atendimento = self.__telaProcedimento.escolher_atendimento(
@@ -48,9 +100,15 @@ class ControladorProcedimento:
         if custo <= 0:
             return "O custo do procedimento deve ser maior que zero."
 
-        procedimento = Procedimento(descricao, custo, profissional)
+        procedimento = Procedimento(
+            descricao,
+            custo,
+            profissional,
+            atendimento,
+        )
 
         atendimento.adicionar_procedimento(procedimento)
+        self.__procedimentoDAO.add(procedimento)
         self.__controladorAtendimento.salvar_atendimentos()
 
         return "Procedimento cadastrado com sucesso!"
