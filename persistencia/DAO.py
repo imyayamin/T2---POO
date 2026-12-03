@@ -3,9 +3,8 @@ import pickle
 from pathlib import Path
 
 class DAO(ABC):
-    def __init__(self, datasource):
-        self.__datasource = Path(datasource)
-        self.__datasource.parent.mkdir(parents=True, exist_ok=True)
+    def __init__(self, datasource = ' '):
+        self.__datasource = datasource
         self.__cache = {}
         try:
             self.__load()

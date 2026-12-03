@@ -25,15 +25,8 @@ class ControladorGeral:
         self.__controladorClinica = ControladorClinica(self)
         self.__controladorAtendimento = ControladorAtendimento(self, self.__controladorClinica, self.__controladorPaciente, self.__controladorProfissional)
         self.__controladorPagamento = ControladorPagamento(self)
-        self.__controladorProcedimento = ControladorProcedimento(
-            self,
-            self.__controladorAtendimento,
-            self.__controladorProfissional,
-        )
-        self.__controladorRelatorio = ControladorRelatorio(
-            self.__controladorClinica,
-            self.__controladorAtendimento,
-        )
+        self.__controladorProcedimento = ControladorProcedimento(self, self.__controladorAtendimento, self.__controladorProfissional)
+        self.__controladorRelatorio = ControladorRelatorio(self.__controladorClinica,self.__controladorAtendimento)
         self.__telaGeral = TelaGeral()
         self.__inicializado = True
         
