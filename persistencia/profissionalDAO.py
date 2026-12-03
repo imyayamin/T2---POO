@@ -9,6 +9,7 @@ class ProfissionalDAO(DAO):
         if not isinstance(profissional, Profissional):
             raise TypeError("O objeto precisa ser um Profissional.")
         self.__validar_cpf(profissional.cpf)
+        self.__validar_celular(profissional.celular)
         super().add(profissional.cpf, profissional)
 
     def get(self, key: str):
@@ -28,3 +29,11 @@ class ProfissionalDAO(DAO):
             int(cpf)
         except ValueError:
             raise ValueError("O CPF do profissional precisa ter 11 dígitos.")
+
+    def __validar_celular(self, celular):
+        if not isinstance(celular, str):
+            raise TypeError("O celular do profissional precisa ser texto.")
+        if len(celular) != 11 or any(
+            caractere not in "0123456789" for caractere in celular
+        ):
+            raise ValueError("O celular do profissional precisa ter 11 dígitos.")

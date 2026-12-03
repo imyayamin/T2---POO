@@ -105,7 +105,14 @@ class ValorProcedimentoInvalidoException(Exception):
 
 class EntradaInvalidaException(Exception):
     def __init__(self, campo: str = "valor"):
-        super().__init__(f"Entrada inválida para '{campo}'. Digite um número inteiro.")
+        if campo == "celular":
+            super().__init__(
+                "Celular inválido. Informe 11 dígitos numéricos, incluindo o DDD."
+            )
+        else:
+            super().__init__(
+                f"Entrada inválida para '{campo}'. Digite um número inteiro."
+            )
 
 class ListaVaziaException(Exception):
     def __init__(self, entidade: str):

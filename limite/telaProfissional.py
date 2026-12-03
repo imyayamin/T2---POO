@@ -97,7 +97,7 @@ class TelaProfissional:
         layout = [
             [sg.Text("Nome")],
             [sg.Input(key="-NOME-")],
-            [sg.Text("Celular")],
+            [sg.Text("Celular (11 dígitos com DDD)")],
             [sg.Input(key="-CELULAR-")],
             [sg.Text("CPF")],
             [sg.Input(key="-CPF-")],
@@ -130,9 +130,9 @@ class TelaProfissional:
                 janela.close()
                 raise ValueError("A especialidade não pode estar vazia.")
 
-            try:
-                int(celular_texto)
-            except ValueError:
+            if len(celular_texto) != 11 or any(
+                caractere not in "0123456789" for caractere in celular_texto
+            ):
                 janela.close()
                 raise EntradaInvalidaException("celular")
             if len(cpf_texto) != 11:

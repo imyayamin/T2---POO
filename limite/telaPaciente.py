@@ -41,7 +41,7 @@ class TelaPaciente:
         layout = [
             [sg.Text("Nome")],
             [sg.Input(key="-NOME-")],
-            [sg.Text("Celular")],
+            [sg.Text("Celular (11 dígitos com DDD)")],
             [sg.Input(key="-CELULAR-")],
             [sg.Text("CPF")],
             [sg.Input(key="-CPF-")],
@@ -65,9 +65,9 @@ class TelaPaciente:
         if not nome:
             raise ValueError("O nome não pode estar vazio.")
 
-        try:
-            int(celular)
-        except ValueError:
+        if len(celular) != 11 or any(
+            caractere not in "0123456789" for caractere in celular
+        ):
             raise EntradaInvalidaException("celular")
         if len(cpf) != 11:
             raise EntradaInvalidaException("CPF")

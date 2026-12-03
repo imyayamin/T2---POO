@@ -9,6 +9,7 @@ class PacienteDAO(DAO):
         if not isinstance(paciente, Paciente):
             raise TypeError("O objeto precisa ser um Paciente.")
         self.__validar_cpf(paciente.cpf)
+        self.__validar_celular(paciente.celular)
         super().add(paciente.cpf, paciente)
 
     def get(self, key: str):
@@ -27,3 +28,11 @@ class PacienteDAO(DAO):
         for caractere in cpf:
             if caractere not in "0123456789":
                 raise ValueError("O CPF do paciente precisa ter 11 dígitos.")
+
+    def __validar_celular(self, celular):
+        if not isinstance(celular, str):
+            raise TypeError("O celular do paciente precisa ser texto.")
+        if len(celular) != 11 or any(
+            caractere not in "0123456789" for caractere in celular
+        ):
+            raise ValueError("O celular do paciente precisa ter 11 dígitos.")
